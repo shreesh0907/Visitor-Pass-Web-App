@@ -19,7 +19,7 @@ router.post('/', requireAuth, requireRole('security', 'admin'), createVisitor);
     Access: Protected
     Parameters: None
 */
-router.get('/', requireAuth, requireRole('admin', 'security'), getAllVisitors);
+router.get('/', requireAuth, requireRole('admin', 'security', 'employee'), getAllVisitors);
 
 /*  
     Route and Method: [GET /api/visitors/:id]
