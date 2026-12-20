@@ -1,76 +1,76 @@
-//Model Schema
-const mongoose = require ('mongoose')
-const bcrypt = require('bcrypt')
-const validator = require ('validator')
-const Schema = mongoose.Schema
+const mongoose = require("mongoose");
+const bcrypt = require("bcrypt");
+const validator = require("validator");
 
-const userSchema = new Schema({
-    name:{
-        type:String,
-        required:true
+const userSchema = new mongoose.Schema(
+  {
+    name: { type: String, required: true, trim: true },
+    email: { type: String, required: true, unique: true, trim: true, lowercase: true },
+    password: { type: String, required: true },
+    role: {
+      type: String,
+      enum: ["admin", "security", "employee"],
+      required: true,
     },
-    email:{
-        type:String,
-        required:true,
-        unique:true
-    },
-    password:{
-        type:String,
-        required:true
-    },
-    role:{
-        type:String,
-        enum:['admin','security','employee'],
-        required:true
-    },
-    }, {timestamps: true})
+  },
+  { timestamps: true }
+);
 
+userSchema.statics.register = async function (name, email, password, role = "employee") {
+  if (
+    typeof name !== "string" ||
+    typeof email !== "string" ||
+    typeof password !== "string" ||
+    !name.trim() ||
+    !email.trim() ||
+    !password
+  ) {
+    throw new Error("Name, email and password are required");
+  }
 
-//Static Register Method
-userSchema.statics.register = async function(name, email, password, role){
-    //Error Handling in Registering
-    const exists = await this.findOne({email})
-    if (!name || !email || !password || !role){
-        throw new Error('All fields are mandatory!')
+  const normalizedEmail = email.trim().toLowerCase();
+  if (!validator.isEmail(normalizedEmail)) {
+    throw new Error("Email is not valid");
+  }
+  if (!validator.isStrongPassword(password)) {
+    throw new Error("Please enter a stronger password");
+  }
+  if (!["admin", "security", "employee"].includes(role)) {
+    throw new Error("Invalid user role");
+  }
+
+  const hash = await bcrypt.hash(password, 10);
+  try {
+    return await this.create({
+      name: name.trim(),
+      email: normalizedEmail,
+      password: hash,
+      role,
+    });
+  } catch (error) {
+    if (error.code === 11000) {
+      throw new Error("A user with this email already exists");
     }
-    if (!validator.isEmail(email)){
-        throw new Error('Email is not valid')
-    }
-    if (!validator.isStrongPassword(password)){
-        throw new Error('Please enter a stronger password')
-    }
-    if (exists){
-        throw new Error('A user with this email already exists!')
-    }
+    throw error;
+  }
+};
 
-    //Password Encrypter
-    const salt = await bcrypt.genSalt(10)
-    const hash = await bcrypt.hash(password, salt)
+userSchema.statics.login = async function (email, password) {
+  if (typeof email !== "string" || typeof password !== "string" || !email.trim() || !password) {
+    throw new Error("Email and password are required");
+  }
 
-    //Saving the email and password in the database
-    const user = await this.create({name, email, password: hash, role})
+  const normalizedEmail = email.trim().toLowerCase();
+  if (!validator.isEmail(normalizedEmail)) {
+    throw new Error("Invalid email or password");
+  }
 
-    //Returning the user
-    return user
-}
+  const user = await this.findOne({ email: normalizedEmail });
+  if (!user || !(await bcrypt.compare(password, user.password))) {
+    throw new Error("Invalid email or password");
+  }
 
-//Static Login Method
-userSchema.statics.login = async function(email, password){
-    //Error Handling in Login
-    const user = await this.findOne({email})
-    if (!email || !password){
-        throw new Error('All fields are mandatory!')
-    }
-    if (!user){
-        throw new Error('Incorrect Email ID!')
-    }
-    const match = await bcrypt.compare(password, user.password)
-    if (!match){
-        throw new Error('Incorrect Password')
-    }
+  return user;
+};
 
-    //Returning the user
-    return user
-}
-
-module.exports = mongoose.model('user', userSchema)
+module.exports = mongoose.model("user", userSchema);
