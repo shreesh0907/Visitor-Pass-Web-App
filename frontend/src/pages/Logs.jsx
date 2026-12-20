@@ -7,17 +7,22 @@ const Logs = () => {
   const [error, setError] = useState("");
   const [search, setSearch] = useState("");
 
-  const fetchLogs = async () => {
-    try {
-      const res = await API.get("/api/checklogs");
-      setLogs(res.data.data);
-    } catch (err) {
-      setError(err.response?.data?.error || "Failed to fetch logs");
-    }
-  };
-
   useEffect(() => {
-    fetchLogs();
+    let active = true;
+
+    API.get("/api/checklogs")
+      .then((response) => {
+        if (active) setLogs(response.data.data || []);
+      })
+      .catch((requestError) => {
+        if (active) {
+          setError(requestError.response?.data?.error || "Failed to fetch logs");
+        }
+      });
+
+    return () => {
+      active = false;
+    };
   }, []);
 
   return (
