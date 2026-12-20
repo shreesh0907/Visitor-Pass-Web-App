@@ -44,6 +44,22 @@ const Appointments = () => {
     }));
   };
 
+  const handleAppointmentDecision = async (appointmentId, status) => {
+    setError("");
+    try {
+      const response = await API.put(`/api/appointments/${appointmentId}`, {
+        data: { status },
+      });
+      setAppointments((current) =>
+        current.map((appointment) =>
+          appointment._id === appointmentId ? response.data.data : appointment
+        )
+      );
+    } catch (requestError) {
+      setError(requestError.response?.data?.error || "Unable to update appointment status");
+    }
+  };
+
   const handleSubmit = async (event) => {
     event.preventDefault();
     setError("");
@@ -129,6 +145,24 @@ const Appointments = () => {
               <p>Host: {appointment.host?.email || user?.email || "Unknown Host"}</p>
               <p>Purpose: {appointment.purpose}</p>
               <p>Status: {appointment.status}</p>
+              {user?.role === "admin" && appointment.status === "pending" && (
+                <div className="mt-3 flex gap-2">
+                  <button
+                    type="button"
+                    onClick={() => handleAppointmentDecision(appointment._id, "approved")}
+                    className="rounded bg-green-600 px-3 py-2 text-white"
+                  >
+                    Approve
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleAppointmentDecision(appointment._id, "rejected")}
+                    className="rounded bg-red-600 px-3 py-2 text-white"
+                  >
+                    Reject
+                  </button>
+                </div>
+              )}
               <p>
                 Visit Date:{" "}
                 {appointment.visitDate
