@@ -1,107 +1,71 @@
 # Visitor Pass Management System
-## Overview
 
-The Visitor Pass Management System is a full-stack MERN application designed to digitize and streamline visitor management for organizations. The system replaces traditional paper-based visitor registers with a secure digital solution that supports visitor registration, appointment scheduling, QR-based pass issuance, and visitor check-in/check-out tracking.
+A full-stack MERN application for digitising visitor registration and front-desk workflows. It manages visitor records, appointments, QR-based passes, and entry/exit logs.
 
 ## Features
 
-### Authentication & Authorization
+- **Authentication:** JWT sessions and bcrypt password hashing.
+- **Role-based access:** Admin, security/front-desk, and employee/host workflows.
+- **Visitor management:** Register, search, view, and update visitor records.
+- **Appointments:** Employees create and manage their own appointments; administrators manage appointment status.
+- **Digital passes:** Issue, view, update, and revoke QR-code visitor passes.
+- **Check-in / check-out:** Security staff record visitor entry and exit.
+- **Dashboard:** View visitor and appointment statistics.
 
-* JWT-based authentication
-* Role-based access control
-* Secure password hashing using bcrypt
+## Roles
 
-### User Roles
+| Role | Main permissions |
+| --- | --- |
+| Admin | Manage staff, view and manage all appointments, manage passes and system records |
+| Security | Register visitors, issue and manage passes, scan passes, record check-in/check-out |
+| Employee | Create appointments and manage appointments assigned to their account |
 
-* Admin
+Public self-registration creates Employee accounts only. The first administrator is created through a one-time bootstrap token; administrators can provision Security and Employee accounts afterward.
 
-  * Manage users and system data
-  * Access reports and analytics
+## Tech stack
 
-* Security / Frontdesk
+| Layer | Technologies |
+| --- | --- |
+| Frontend | React, Vite, React Router, Tailwind CSS, Axios |
+| Backend | Node.js, Express |
+| Database | MongoDB, Mongoose |
+| Authentication | JWT, bcrypt |
+| Utilities | QR code generation and scanning, PDF generation |
 
-  * Register visitors
-  * Issue visitor passes
-  * Verify and scan QR codes
-  * Manage check-ins and check-outs
+## Project structure
 
-* Employee / Host
-
-  * Create visitor appointments
-  * Approve visitor requests
-  * View scheduled visitors
-
-* Visitor
-
-  * Pre-register for visits
-  * View appointment status
-  * Access digital visitor pass
-
-### Visitor Management
-
-* Visitor registration
-* Visitor photo upload
-* Visitor search and filtering
-
-### Appointment Management
-
-* Appointment creation
-* Approval and rejection workflow
-* Appointment tracking
-
-### Pass Management
-
-* QR-code based visitor passes
-* Digital visitor badge generation
-* Pass validation
-
-### Check-In / Check-Out
-
-* QR code scanning
-* Entry and exit logging
-* Visit history tracking
-
-### Dashboard & Reports
-
-* Visitor statistics
-* Appointment statistics
-* Search and filter functionality
-* Export reports
-
----
-
-## Tech Stack
-
-### Frontend
-* React
-* React Router
-* Tailwind CSS
-* Axios
-
-### Backend
-
-* Node.js
-* Express.js
-* JWT Authentication
-* Multer
-* QR Code Generator
-* PDF Generation
-
-### Database
-
-* MongoDB
-* Mongoose
-
-## Installation
-
-### Clone Repository
-
-```bash
-git clone <repository-url>
-cd visitor-pass-management-system
+```text
+Visitor-Pass-Web-App/
+├── backend/
+│   ├── config/
+│   ├── controllers/
+│   ├── middleware/
+│   ├── models/
+│   ├── routes/
+│   └── index.js
+└── frontend/
+    └── src/
+        ├── api/
+        ├── components/
+        ├── context/
+        └── pages/
 ```
 
-Copy `backend/.env.example` to `backend/.env` and configure the values:
+## Getting started
+
+Requirements: Node.js, npm, and a running MongoDB instance.
+
+### 1. Clone the repository
+
+```bash
+git clone https://github.com/shreesh0907/Visitor-Pass-Web-App.git
+cd Visitor-Pass-Web-App
+```
+
+### 2. Configure the backend
+
+Copy `backend/.env.example` to `backend/.env`:
+
 ```env
 PORT=5000
 MONGO_URI=mongodb://127.0.0.1:27017/visitor_pass
@@ -110,70 +74,62 @@ ADMIN_BOOTSTRAP_TOKEN=replace_with_a_one_time_random_bootstrap_token
 CORS_ORIGINS=http://localhost:5173
 ```
 
-The API uses `SECRET` to sign and verify JWTs. Do not commit the real `.env` file.
+Install dependencies and start the API:
 
-### Initial administrator setup
-
-Public registration always creates an Employee account. To create the first administrator, start the backend with a temporary `ADMIN_BOOTSTRAP_TOKEN` and send it in the `x-admin-bootstrap-token` header to `POST /api/auth/bootstrap-admin` with `name`, `email`, and a strong `password`. The endpoint refuses to create another administrator once one exists. Remove `ADMIN_BOOTSTRAP_TOKEN` from the server environment immediately after successful bootstrap. Existing administrators can create Security and Employee accounts through the protected `POST /api/auth/staff` endpoint.
-
-### Backend Setup
 ```bash
 cd backend
-npm install
-```
-
-### Start backend server:
-```bash
+npm ci
 npm run dev
 ```
 
-### Frontend Setup
+### 3. Create the first administrator
+
+With `ADMIN_BOOTSTRAP_TOKEN` configured on the backend, send a request to `POST /api/auth/bootstrap-admin` with the header `x-admin-bootstrap-token` and a JSON body containing `name`, `email`, and a strong `password`. The endpoint refuses to create another administrator once one exists. Remove the bootstrap token from the server environment after the first administrator is created.
+
+Administrators can create Security and Employee accounts through the protected `POST /api/auth/staff` endpoint.
+
+### 4. Configure and start the frontend
+
+Copy `frontend/.env.example` to `frontend/.env`:
+
+```env
+VITE_API_URL=http://localhost:5000
+```
+
+In a second terminal:
+
 ```bash
 cd frontend
-npm install
+npm ci
 npm run dev
 ```
 
+Open the local Vite URL printed in the terminal. For deployment, set `VITE_API_URL` to the backend origin and configure the backend's `CORS_ORIGINS` with the exact frontend origin.
+
+## API overview
+
+All API routes are mounted under `/api`.
+
+| Resource | Methods and routes |
+| --- | --- |
+| Authentication | `POST /auth/register`, `POST /auth/login`, `POST /auth/bootstrap-admin`, `POST /auth/staff` |
+| Visitors | `GET/POST /visitors`, `GET/PUT/DELETE /visitors/:id` |
+| Appointments | `GET/POST /appointments`, `GET/PUT/DELETE /appointments/:id` |
+| Passes | `GET/POST /passes`, `GET/PUT/DELETE /passes/:id` |
+| Check logs | `GET /checklogs`, `POST /checklogs/checkin`, `POST /checklogs/checkout` |
+
+Protected routes require a Bearer token and the role permitted by the route. Employee appointment queries are scoped to the authenticated employee.
+
+## Development checks
+
+- Frontend lint: `cd frontend && npm run lint`
+- Frontend production build: `cd frontend && npm run build`
+- Backend CI checks JavaScript syntax on pull requests and pushes.
+
+## Security notes
+
+Keep real credentials in local environment files. Do not commit `.env` files, expose JWT secrets, or share the administrator bootstrap token. Use HTTPS and strong, unique secrets in production.
+
 ---
 
-## API Endpoints
-
-### Authentication
-POST /api/auth/register
-POST /api/auth/login
-
-### Visitors
-POST /api/visitors
-GET /api/visitors
-GET /api/visitors/:id
-PUT /api/visitors/:id
-DELETE /api/visitors/:id
-
-### Appointments
-POST /api/appointments
-GET /api/appointments
-GET /api/appointments/:id
-PUT /api/appointments/:id
-DELETE /api/appointments/:id
-
-### Passes
-POST /api/passes
-GET /api/passes
-GET /api/passes/:id
-PUT /api/appointments/:id
-
-### Check Logs
-POST /api/checklogs/checkin
-POST /api/checklogs/checkout
----
-
-## Future Enhancements
-* Email notifications
-* SMS notifications
-* OTP verification
-* Multi-organization support
-* Docker deployment
----
-
-## Author
-Developed as a MERN Stack Final Project.
+Built as a full-stack web development project.
