@@ -42,7 +42,10 @@ exports.createVisitor = async (req, res) => {
 
 exports.getAllVisitors = async (req, res) => {
   try {
-    const visitors = await Visitor.find().sort({ createdAt: -1 });
+    const projection = req.user.role === "employee"
+      ? "_id name email company"
+      : undefined;
+    const visitors = await Visitor.find({}, projection).sort({ createdAt: -1 });
     return res.status(200).json({ success: true, data: visitors });
   } catch (error) {
     console.error("Visitor retrieval failed:", error);
