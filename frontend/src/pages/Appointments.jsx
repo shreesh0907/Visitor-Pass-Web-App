@@ -5,143 +5,141 @@ import Navbar from "../components/Navbar";
 
 const Appointments = () => {
   const { user } = useAuth();
-
   const [visitors, setVisitors] = useState([]);
   const [appointments, setAppointments] = useState([]);
-
   const [form, setForm] = useState({
     visitor: "",
     visitDate: "",
     purpose: "",
-    status: "pending",
   });
-
   const [error, setError] = useState("");
 
-  const fetchData = async () => {
-    try {
-      const visitorRes = await API.get("/api/visitors");
-      const appointmentRes = await API.get("/api/appointments");
-
-      setVisitors(visitorRes.data.data);
-      setAppointments(appointmentRes.data.data);
-    } catch (err) {
-      setError(err.response?.data?.error || "Failed to fetch data");
-    }
-  };
-
   useEffect(() => {
-    fetchData();
+    let active = true;
+
+    Promise.all([
+      API.get("/api/visitors"),
+      API.get("/api/appointments"),
+    ])
+      .then(([visitorResponse, appointmentResponse]) => {
+        if (!active) return;
+        setVisitors(visitorResponse.data.data || []);
+        setAppointments(appointmentResponse.data.data || []);
+      })
+      .catch((requestError) => {
+        if (active) {
+          setError(requestError.response?.data?.error || "Failed to fetch appointment data");
+        }
+      });
+
+    return () => {
+      active = false;
+    };
   }, []);
 
-  const handleChange = (e) => {
-    setForm({
-      ...form,
-      [e.target.name]: e.target.value,
-    });
+  const handleChange = (event) => {
+    setForm((current) => ({
+      ...current,
+      [event.target.name]: event.target.value,
+    }));
   };
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
+  const handleSubmit = async (event) => {
+    event.preventDefault();
     setError("");
 
+    if (!user?._id) {
+      setError("Please log in again before creating an appointment.");
+      return;
+    }
+
     try {
-      const res = await API.post("/api/appointments", {
-        ...form,
-        host: user._id,
+      const response = await API.post("/api/appointments", {
+        visitor: form.visitor,
+        visitDate: form.visitDate,
+        purpose: form.purpose.trim(),
       });
 
-      setAppointments([res.data.data, ...appointments]);
-
-      setForm({
-        visitor: "",
-        visitDate: "",
-        purpose: "",
-        status: "pending",
-      });
-    } catch (err) {
-      setError(err.response?.data?.error || "Failed to create appointment");
+      setAppointments((current) => [response.data.data, ...current]);
+      setForm({ visitor: "", visitDate: "", purpose: "" });
+    } catch (requestError) {
+      setError(requestError.response?.data?.error || "Failed to create appointment");
     }
   };
 
   return (
     <>
       <Navbar />
-    <div className="min-h-screen bg-slate-100 p-8">
-      <h1 className="text-3xl font-bold mb-6">Appointments</h1>
+      <main className="min-h-screen bg-slate-100 p-4 sm:p-8">
+        <h1 className="mb-6 text-3xl font-bold">Appointments</h1>
 
-      <form onSubmit={handleSubmit} className="bg-white p-6 rounded-xl shadow-md mb-8">
-        {error && <p className="bg-red-100 text-red-600 p-2 rounded mb-4">{error}</p>}
+        <form onSubmit={handleSubmit} className="mb-8 rounded-xl bg-white p-6 shadow-md">
+          {error && <p className="mb-4 rounded bg-red-100 p-2 text-red-600" role="alert">{error}</p>}
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <select
-            name="visitor"
-            value={form.visitor}
-            onChange={handleChange}
-            className="border p-3 rounded"
-          >
-            <option value="">Select Visitor</option>
-            {visitors.map((visitor) => (
-              <option key={visitor._id} value={visitor._id}>
-                {visitor.name} - {visitor.email}
-              </option>
-            ))}
-          </select>
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+            <select
+              name="visitor"
+              value={form.visitor}
+              onChange={handleChange}
+              className="rounded border p-3"
+              required
+            >
+              <option value="">Select Visitor</option>
+              {visitors.map((visitor) => (
+                <option key={visitor._id} value={visitor._id}>
+                  {visitor.name} - {visitor.email}
+                </option>
+              ))}
+            </select>
 
-          <input
-            type="datetime-local"
-            name="visitDate"
-            value={form.visitDate}
-            onChange={handleChange}
-            className="border p-3 rounded"
-          />
+            <input
+              type="datetime-local"
+              name="visitDate"
+              value={form.visitDate}
+              onChange={handleChange}
+              className="rounded border p-3"
+              required
+            />
 
-          <input
-            name="purpose"
-            placeholder="Purpose"
-            value={form.purpose}
-            onChange={handleChange}
-            className="border p-3 rounded"
-          />
-
-          <select
-            name="status"
-            value={form.status}
-            onChange={handleChange}
-            className="border p-3 rounded"
-          >
-            <option value="pending">Pending</option>
-            <option value="approved">Approved</option>
-            <option value="rejected">Rejected</option>
-          </select>
-        </div>
-
-        <button className="mt-4 bg-blue-600 text-white px-6 py-3 rounded">
-          Create Appointment
-        </button>
-      </form>
-
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        {appointments.map((appointment) => (
-          <div key={appointment._id} className="bg-white p-4 rounded-xl shadow">
-            <h2 className="font-bold text-xl">
-              {appointment.visitor?.name || "Unknown Visitor"}
-            </h2>
-
-            <p>Host: {appointment.host?.email || "Unknown Host"}</p>
-            <p>Purpose: {appointment.purpose}</p>
-            <p>Status: {appointment.status}</p>
-            <p>
-              Visit Date:{" "}
-              {appointment.visitDate
-                ? new Date(appointment.visitDate).toLocaleString()
-                : "N/A"}
-            </p>
+            <input
+              name="purpose"
+              placeholder="Purpose"
+              value={form.purpose}
+              onChange={handleChange}
+              className="rounded border p-3"
+              maxLength={500}
+              required
+            />
           </div>
-        ))}
-      </div>
-    </div>
-     </>
+
+          <p className="mt-3 text-sm text-slate-600">
+            New appointments are submitted as Pending for review.
+          </p>
+          <button type="submit" className="mt-4 rounded bg-blue-600 px-6 py-3 text-white">
+            Create Appointment
+          </button>
+        </form>
+
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+          {appointments.map((appointment) => (
+            <article key={appointment._id} className="rounded-xl bg-white p-4 shadow">
+              <h2 className="text-xl font-bold">
+                {appointment.visitor?.name || "Unknown Visitor"}
+              </h2>
+              <p>Host: {appointment.host?.email || user?.email || "Unknown Host"}</p>
+              <p>Purpose: {appointment.purpose}</p>
+              <p>Status: {appointment.status}</p>
+              <p>
+                Visit Date:{" "}
+                {appointment.visitDate
+                  ? new Date(appointment.visitDate).toLocaleString()
+                  : "N/A"}
+              </p>
+            </article>
+          ))}
+        </div>
+      </main>
+    </>
   );
 };
 
