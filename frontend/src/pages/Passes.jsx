@@ -106,8 +106,8 @@ const Passes = () => {
           </select>
 
           <select name="appointment" value={form.appointment} onChange={handleChange} className="border p-3 rounded">
-            <option value="">Select Appointment</option>
-            {appointments.map((appointment) => (
+            <option value="">Select Approved Appointment</option>
+            {appointments.filter((appointment) => appointment.status === "approved").map((appointment) => (
               <option key={appointment._id} value={appointment._id}>
                 {appointment.visitor?.name} - {appointment.purpose}
               </option>
