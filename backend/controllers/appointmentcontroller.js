@@ -1,4 +1,13 @@
+const mongoose = require("mongoose");
 const Appointment = require("../models/appointmentmodel");
+const Visitor = require("../models/visitormodel");
+const Pass = require("../models/passModel");
+
+const populateAppointment = (query) =>
+  query.populate("visitor").populate({
+    path: "host",
+    select: "name email role",
+  });
 
 exports.createAppointment = async (req, res) => {
   const { visitor, visitDate, purpose } = req.body || {};
@@ -10,12 +19,21 @@ exports.createAppointment = async (req, res) => {
     });
   }
 
+  if (!mongoose.isValidObjectId(visitor)) {
+    return res.status(400).json({ success: false, error: "Invalid visitor ID" });
+  }
+
   const parsedVisitDate = new Date(visitDate);
   if (Number.isNaN(parsedVisitDate.getTime())) {
     return res.status(400).json({ success: false, error: "Visit date is invalid" });
   }
 
   try {
+    const visitorExists = await Visitor.exists({ _id: visitor });
+    if (!visitorExists) {
+      return res.status(404).json({ success: false, error: "Visitor not found" });
+    }
+
     // Host identity and initial status are assigned by the server, never the client.
     const created = await Appointment.create({
       visitor,
@@ -25,10 +43,7 @@ exports.createAppointment = async (req, res) => {
       status: "pending",
     });
 
-    const populated = await Appointment.findById(created._id)
-      .populate("visitor")
-      .populate("host");
-
+    const populated = await populateAppointment(Appointment.findById(created._id));
     return res.status(201).json({ success: true, data: populated });
   } catch (error) {
     if (error.name === "ValidationError" || error.name === "CastError") {
@@ -42,9 +57,7 @@ exports.createAppointment = async (req, res) => {
 exports.getAllAppointments = async (req, res) => {
   try {
     const filter = req.user.role === "employee" ? { host: req.user._id } : {};
-    const appointments = await Appointment.find(filter)
-      .populate("visitor")
-      .populate("host")
+    const appointments = await populateAppointment(Appointment.find(filter))
       .sort({ visitDate: 1 });
 
     return res.status(200).json({ success: true, data: appointments });
@@ -59,9 +72,7 @@ exports.getAppointmentById = async (req, res) => {
     const filter = { _id: req.params.id };
     if (req.user.role === "employee") filter.host = req.user._id;
 
-    const appointment = await Appointment.findOne(filter)
-      .populate("visitor")
-      .populate("host");
+    const appointment = await populateAppointment(Appointment.findOne(filter));
 
     if (!appointment) {
       return res.status(404).json({ success: false, error: "Appointment not found" });
@@ -117,10 +128,22 @@ exports.updateAppointmentById = async (req, res) => {
     const filter = { _id: req.params.id };
     if (req.user.role === "employee") filter.host = req.user._id;
 
-    const updated = await Appointment.findOneAndUpdate(filter, updates, {
-      new: true,
-      runValidators: true,
-    }).populate("visitor").populate("host");
+    if ("status" in updates) {
+      const existingPass = await Pass.exists({ appointment: req.params.id });
+      if (existingPass) {
+        return res.status(409).json({
+          success: false,
+          error: "Appointment status cannot change after a pass has been issued.",
+        });
+      }
+    }
+
+    const updated = await populateAppointment(
+      Appointment.findOneAndUpdate(filter, updates, {
+        new: true,
+        runValidators: true,
+      })
+    );
 
     if (!updated) {
       return res.status(404).json({ success: false, error: "Appointment not found" });
@@ -137,8 +160,21 @@ exports.updateAppointmentById = async (req, res) => {
 };
 
 exports.deleteAppointmentById = async (req, res) => {
+  const { id } = req.params;
+  if (!mongoose.isValidObjectId(id)) {
+    return res.status(400).json({ success: false, error: "Invalid appointment ID" });
+  }
+
   try {
-    const deleted = await Appointment.findByIdAndDelete(req.params.id);
+    const existingPass = await Pass.exists({ appointment: id });
+    if (existingPass) {
+      return res.status(409).json({
+        success: false,
+        error: "This appointment has a visitor pass and cannot be deleted.",
+      });
+    }
+
+    const deleted = await Appointment.findOneAndDelete({ _id: id });
     if (!deleted) {
       return res.status(404).json({ success: false, error: "Appointment not found" });
     }
@@ -148,9 +184,6 @@ exports.deleteAppointmentById = async (req, res) => {
       data: deleted,
     });
   } catch (error) {
-    if (error.name === "CastError") {
-      return res.status(400).json({ success: false, error: "Invalid appointment ID" });
-    }
     console.error("Appointment deletion failed:", error);
     return res.status(500).json({ success: false, error: "Unable to delete appointment" });
   }
