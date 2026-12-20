@@ -1,171 +1,115 @@
 # Visitor Pass Management System
-## Overview
 
-The Visitor Pass Management System is a full-stack MERN application designed to digitize and streamline visitor management for organizations. The system replaces traditional paper-based visitor registers with a secure digital solution that supports visitor registration, appointment scheduling, QR-based pass issuance, and visitor check-in/check-out tracking.
+A full-stack MERN application for digitising visitor registration and front-desk workflows. It brings visitor records, appointments, digital passes and entry/exit logs into one web application.
 
 ## Features
 
-### Authentication & Authorization
+- **Role-based access:** Admin, security/front desk and employee workflows.
+- **Visitor management:** Register, search and manage visitor records.
+- **Appointments:** Create, review and track visitor appointments.
+- **Digital passes:** Generate and manage QR-code visitor passes.
+- **Check-in / check-out:** Record visitor entry and exit.
+- **Dashboard:** View visitor and appointment information.
 
-* JWT-based authentication
-* Role-based access control
-* Secure password hashing using bcrypt
+## Tech stack
 
-### User Roles
+| Layer | Technologies |
+| --- | --- |
+| Frontend | React, Vite, React Router, Tailwind CSS, Axios |
+| Backend | Node.js, Express |
+| Database | MongoDB, Mongoose |
+| Authentication | JWT, bcrypt |
+| Utilities | QR code generation, QR scanning, PDF generation |
 
-* Admin
+## Project structure
 
-  * Manage users and system data
-  * Access reports and analytics
-
-* Security / Frontdesk
-
-  * Register visitors
-  * Issue visitor passes
-  * Verify and scan QR codes
-  * Manage check-ins and check-outs
-
-* Employee / Host
-
-  * Create visitor appointments
-  * Approve visitor requests
-  * View scheduled visitors
-
-* Visitor
-
-  * Pre-register for visits
-  * View appointment status
-  * Access digital visitor pass
-
-### Visitor Management
-
-* Visitor registration
-* Visitor photo upload
-* Visitor search and filtering
-
-### Appointment Management
-
-* Appointment creation
-* Approval and rejection workflow
-* Appointment tracking
-
-### Pass Management
-
-* QR-code based visitor passes
-* Digital visitor badge generation
-* Pass validation
-
-### Check-In / Check-Out
-
-* QR code scanning
-* Entry and exit logging
-* Visit history tracking
-
-### Dashboard & Reports
-
-* Visitor statistics
-* Appointment statistics
-* Search and filter functionality
-* Export reports
-
----
-
-## Tech Stack
-
-### Frontend
-* React
-* React Router
-* Tailwind CSS
-* Axios
-
-### Backend
-
-* Node.js
-* Express.js
-* JWT Authentication
-* Multer
-* QR Code Generator
-* PDF Generation
-
-### Database
-
-* MongoDB
-* Mongoose
-
-## Installation
-
-### Clone Repository
-
-```bash
-git clone <repository-url>
-cd visitor-pass-management-system
+```text
+Visitor-Pass-Web-App/
+├── backend/
+│   ├── config/
+│   ├── controllers/
+│   ├── middleware/
+│   ├── models/
+│   ├── routes/
+│   └── index.js
+└── frontend/
+    └── src/
+        ├── api/
+        ├── components/
+        ├── context/
+        └── pages/
 ```
 
-Create a .env file inside the backend directory:
+## Getting started
+
+### 1. Clone the repository
+
+```bash
+git clone https://github.com/shreesh0907/Visitor-Pass-Web-App.git
+cd Visitor-Pass-Web-App
+```
+
+### 2. Configure the backend
+
+Create `backend/.env`:
+
 ```env
 PORT=5000
 MONGO_URI=your_mongodb_connection_string
-JWT_SECRET=your_secret_key
+JWT_SECRET=your_jwt_secret
 ```
 
-### Backend Setup
+Install dependencies and start the API:
+
 ```bash
 cd backend
 npm install
-```
-
-### Start backend server:
-```bash
 npm run dev
 ```
 
-### Frontend Setup
+### 3. Configure the frontend
+
+Create `frontend/.env` and point it to the backend URL:
+
+```env
+VITE_API_URL=http://localhost:5000
+```
+
+In a second terminal:
+
 ```bash
 cd frontend
 npm install
 npm run dev
 ```
 
+Open the local Vite URL printed in the terminal.
+
+## API overview
+
+The API is mounted under `/api`.
+
+| Resource | Methods | Route |
+| --- | --- | --- |
+| Authentication | POST | `/api/auth/register`, `/api/auth/login` |
+| Visitors | GET, POST, GET/PUT/DELETE by ID | `/api/visitors` |
+| Appointments | GET, POST, GET/PUT/DELETE by ID | `/api/appointments` |
+| Passes | GET, POST, GET/PUT/DELETE by ID | `/api/passes` |
+| Check logs | POST | `/api/checklogs/checkin`, `/api/checklogs/checkout` |
+
+Protected routes require authentication and role permissions. Check the route files for the exact access rules and request payloads.
+
+## Development
+
+- Backend: `cd backend && npm run dev`
+- Frontend: `cd frontend && npm run dev`
+- Frontend production build: `cd frontend && npm run build`
+- Frontend lint: `cd frontend && npm run lint`
+
+## Notes
+
+This project requires a MongoDB connection and environment variables to run the complete stack. Keep real credentials in local environment files; do not commit them.
+
 ---
 
-## API Endpoints
-
-### Authentication
-POST /api/auth/register
-POST /api/auth/login
-
-### Visitors
-POST /api/visitors
-GET /api/visitors
-GET /api/visitors/:id
-PUT /api/visitors/:id
-DELETE /api/visitors/:id
-
-### Appointments
-POST /api/appointments
-GET /api/appointments
-GET /api/appointments/:id
-PUT /api/appointments/:id
-DELETE /api/appointments/:id
-
-### Passes
-POST /api/passes
-GET /api/passes
-GET /api/passes/:id
-PUT /api/appointments/:id
-
-### Check Logs
-POST /api/checklogs/checkin
-POST /api/checklogs/checkout
----
-
-## Future Enhancements
-* Email notifications
-* SMS notifications
-* OTP verification
-* Multi-organization support
-* Docker deployment
----
-
-## Author
-Developed as a MERN Stack Final Project.
+Built as a full-stack web development project.
