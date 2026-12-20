@@ -23,6 +23,12 @@ jobs:
           cache: npm
           cache-dependency-path: backend/package-lock.json
       - run: npm ci
+      - name: Report dependency vulnerabilities
+        run: |
+          npm audit --json > audit-report.json || true
+          node -e 'const r=require("./audit-report.json"); const v=r.vulnerabilities||{}; console.log("Dependency audit summary:", r.metadata?.vulnerabilities); for (const [name,item] of Object.entries(v)) { const via=item.via.map(x => typeof x === "string" ? x : x.title).join("; "); console.log(name + " | " + item.severity + " | fix=" + JSON.stringify(item.fixAvailable) + " | " + via); }'
+      - name: Block high or critical production vulnerabilities
+        run: npm audit --omit=dev --audit-level=high
       - name: Check backend JavaScript syntax
         run: |
           find . -type f -name '*.js' -not -path './node_modules/*' -print0 | xargs -0 -r -n1 node --check
@@ -42,5 +48,11 @@ jobs:
           cache: npm
           cache-dependency-path: frontend/package-lock.json
       - run: npm ci
+      - name: Report dependency vulnerabilities
+        run: |
+          npm audit --json > audit-report.json || true
+          node -e 'const r=require("./audit-report.json"); const v=r.vulnerabilities||{}; console.log("Dependency audit summary:", r.metadata?.vulnerabilities); for (const [name,item] of Object.entries(v)) { const via=item.via.map(x => typeof x === "string" ? x : x.title).join("; "); console.log(name + " | " + item.severity + " | fix=" + JSON.stringify(item.fixAvailable) + " | " + via); }'
+      - name: Block high or critical production vulnerabilities
+        run: npm audit --omit=dev --audit-level=high
       - run: npm run lint
       - run: npm run build
