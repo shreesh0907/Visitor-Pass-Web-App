@@ -6,7 +6,7 @@ A full-stack MERN application for digitising visitor registration and front-desk
 
 - **Authentication:** JWT sessions and bcrypt password hashing.
 - **Role-based access:** Admin, security/front-desk, and employee/host workflows.
-- **Visitor management:** Register, search, view, and update visitor records.
+- **Visitor management:** Register, search, view, and update visitor records. Visitor photos are stored as supplied image URLs.
 - **Appointments:** Employees create and manage their own appointments; administrators manage appointment status.
 - **Digital passes:** Issue, view, update, and revoke QR-code visitor passes.
 - **Check-in / check-out:** Security staff record visitor entry and exit.
@@ -118,17 +118,18 @@ All API routes are mounted under `/api`.
 | Passes | `GET/POST /passes`, `GET/PUT/DELETE /passes/:id` |
 | Check logs | `GET /checklogs`, `POST /checklogs/checkin`, `POST /checklogs/checkout` |
 
-Protected routes require a Bearer token and the role permitted by the route. Employee appointment queries are scoped to the authenticated employee.
+Protected routes require a Bearer token and the role permitted by the route. Employee appointment queries are scoped to the authenticated employee. Visitor and appointment records with linked pass/history records cannot be deleted, preserving the audit trail.
 
 ## Development checks
 
-- Frontend lint: `cd frontend && npm run lint`
-- Frontend production build: `cd frontend && npm run build`
-- Backend CI checks JavaScript syntax on pull requests and pushes.
+- Backend syntax checks: run automatically in GitHub Actions.
+- Backend unit tests: `cd backend && npm test`.
+- Frontend lint: `cd frontend && npm run lint`.
+- Frontend production build: `cd frontend && npm run build`.
 
 ## Security notes
 
-Keep real credentials in local environment files. Do not commit `.env` files, expose JWT secrets, or share the administrator bootstrap token. Use HTTPS and strong, unique secrets in production.
+Password hashes are excluded from normal user queries and populated user records. Keep real credentials in local environment files. Do not commit `.env` files, expose JWT secrets, or share the administrator bootstrap token. Use HTTPS and strong, unique secrets in production.
 
 ---
 
