@@ -18,22 +18,29 @@ const Passes = () => {
 
   const [error, setError] = useState("");
 
-  const fetchData = async () => {
-    try {
-      const visitorRes = await API.get("/api/visitors");
-      const appointmentRes = await API.get("/api/appointments");
-      const passRes = await API.get("/api/passes");
-
-      setVisitors(visitorRes.data.data);
-      setAppointments(appointmentRes.data.data);
-      setPasses(passRes.data.data);
-    } catch (err) {
-      setError(err.response?.data?.error || "Failed to fetch data");
-    }
-  };
-
   useEffect(() => {
-    fetchData();
+    let active = true;
+
+    Promise.all([
+      API.get("/api/visitors"),
+      API.get("/api/appointments"),
+      API.get("/api/passes"),
+    ])
+      .then(([visitorResponse, appointmentResponse, passResponse]) => {
+        if (!active) return;
+        setVisitors(visitorResponse.data.data || []);
+        setAppointments(appointmentResponse.data.data || []);
+        setPasses(passResponse.data.data || []);
+      })
+      .catch((requestError) => {
+        if (active) {
+          setError(requestError.response?.data?.error || "Failed to fetch pass data");
+        }
+      });
+
+    return () => {
+      active = false;
+    };
   }, []);
 
   const handleChange = (e) => {
