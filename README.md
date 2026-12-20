@@ -51,25 +51,29 @@ cd Visitor-Pass-Web-App
 
 ### 2. Configure the backend
 
-Create `backend/.env`:
+Copy `backend/.env.example` to `backend/.env` and configure the values:
 
 ```env
 PORT=5000
-MONGO_URI=your_mongodb_connection_string
-JWT_SECRET=your_jwt_secret
+MONGO_URI=mongodb://127.0.0.1:27017/visitor_pass
+SECRET=replace_with_a_long_random_jwt_secret
+ADMIN_BOOTSTRAP_TOKEN=replace_with_a_one_time_random_bootstrap_token
+CORS_ORIGINS=http://localhost:5173
 ```
+
+The API uses `SECRET` to sign JWTs. Public self-registration creates Employee accounts only. To create the first administrator, start the backend with `ADMIN_BOOTSTRAP_TOKEN` configured and call `POST /api/auth/bootstrap-admin` with that value in the `x-admin-bootstrap-token` header and the new admin's name, email and strong password. Remove the bootstrap token from the environment after the first admin is created. Administrators can then provision Security and Employee accounts through `POST /api/auth/staff`.
 
 Install dependencies and start the API:
 
 ```bash
 cd backend
-npm install
+npm ci
 npm run dev
 ```
 
 ### 3. Configure the frontend
 
-Create `frontend/.env` and point it to the backend URL:
+Copy `frontend/.env.example` to `frontend/.env` and point it to the backend origin (without an extra `/api` suffix):
 
 ```env
 VITE_API_URL=http://localhost:5000
@@ -79,7 +83,7 @@ In a second terminal:
 
 ```bash
 cd frontend
-npm install
+npm ci
 npm run dev
 ```
 
@@ -108,7 +112,7 @@ Protected routes require authentication and role permissions. Check the route fi
 
 ## Notes
 
-This project requires a MongoDB connection and environment variables to run the complete stack. Keep real credentials in local environment files; do not commit them.
+This project requires a MongoDB connection and environment variables to run the complete stack. Configure `CORS_ORIGINS` to the exact frontend origin(s). Keep real credentials in local environment files; do not commit them.
 
 ---
 
