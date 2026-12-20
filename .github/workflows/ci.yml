@@ -26,6 +26,8 @@ jobs:
       - name: Check backend JavaScript syntax
         run: |
           find . -type f -name '*.js' -not -path './node_modules/*' -print0 | xargs -0 -r -n1 node --check
+      - name: Run backend unit tests
+        run: npm test
 
   frontend:
     runs-on: ubuntu-latest
