@@ -6,7 +6,8 @@ const userSchema = new mongoose.Schema(
   {
     name: { type: String, required: true, trim: true },
     email: { type: String, required: true, unique: true, trim: true, lowercase: true },
-    password: { type: String, required: true },
+    // Never include password hashes in normal queries or populated API responses.
+    password: { type: String, required: true, select: false },
     role: {
       type: String,
       enum: ["admin", "security", "employee"],
@@ -65,7 +66,8 @@ userSchema.statics.login = async function (email, password) {
     throw new Error("Invalid email or password");
   }
 
-  const user = await this.findOne({ email: normalizedEmail });
+  // Password is select:false globally, so authentication must explicitly request it.
+  const user = await this.findOne({ email: normalizedEmail }).select("+password");
   if (!user || !(await bcrypt.compare(password, user.password))) {
     throw new Error("Invalid email or password");
   }
