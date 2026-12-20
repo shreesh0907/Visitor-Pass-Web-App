@@ -77,6 +77,14 @@ exports.checkOut = async (req, res) => {
   }
 
   try {
+    const checkInLog = await Check.findOne({ pass: passId, type: "check-in" });
+    if (!checkInLog) {
+      return res.status(409).json({
+        success: false,
+        error: "A check-in record is required before checkout",
+      });
+    }
+
     const updatedPass = await Pass.findOneAndUpdate(
       { _id: passId, status: "inside" },
       { $set: { status: "completed" } },
