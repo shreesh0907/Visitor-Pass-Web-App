@@ -1,6 +1,14 @@
+<div align="center">
+
 # Visitor Pass Management System
 
-A full-stack MERN application for digitising visitor registration and front-desk workflows. It manages visitor records, appointments, QR-based passes, and entry/exit logs.
+**Digital visitor registration, appointments, QR passes, and entry logs.**
+
+<img src="https://img.shields.io/badge/MERN-111827?style=flat-square&labelColor=1f2937" alt="MERN"/> <img src="https://img.shields.io/badge/JWT_Auth-111827?style=flat-square&labelColor=1f2937" alt="JWT Auth"/> <img src="https://img.shields.io/badge/QR_Passes-111827?style=flat-square&labelColor=1f2937" alt="QR Passes"/> <img src="https://img.shields.io/badge/Role-Based_Access-111827?style=flat-square&labelColor=1f2937" alt="Role-Based Access"/>
+
+</div>
+
+---
 
 ## Features
 
@@ -134,3 +142,4 @@ Password hashes are excluded from normal user queries and populated user records
 ---
 
 Built as a full-stack web development project.
+
