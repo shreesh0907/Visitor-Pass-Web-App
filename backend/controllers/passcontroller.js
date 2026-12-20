@@ -144,7 +144,9 @@ exports.updatePassById = async (req, res) => {
 
   try {
     const filter = { _id: req.params.id };
-    if (updates.status === "revoked") filter.status = "active";
+    if (updates.status === "revoked" || "expiryDate" in updates) {
+      filter.status = "active";
+    }
 
     const updatedPass = await Pass.findOneAndUpdate(filter, updates, {
       new: true,
