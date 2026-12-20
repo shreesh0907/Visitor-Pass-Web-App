@@ -28,5 +28,8 @@ const checkSchema = new Schema({
         required: true
     }
     }, {timestamps: true})
+
+// One check-in and one check-out are allowed per pass.
+checkSchema.index({ pass: 1, type: 1 }, { unique: true });
     
 module.exports = mongoose.model('check', checkSchema)
