@@ -1,26 +1,23 @@
-//Defining the Route
-const express = require('express')
+const express = require("express");
 const router = express.Router();
-const User = require ('../models/usermodel')
-const { registerUser, loginUser } = require('../controllers/authController')
 
-/*  
-    Route and Method: [POST /api/auth/register]
-    Description: Register into the System
-    Access: Public
-    Parameters: None
-*/
-router.post('/register', registerUser)
+const {
+  registerUser,
+  loginUser,
+  bootstrapAdmin,
+  registerStaff,
+} = require("../controllers/authController");
+const requireAuth = require("../middleware/requireAuth");
+const requireRole = require("../middleware/requireRole");
 
-/*  
-    Route and Method: [POST /api/auth/login]
-    Description: Login into the System
-    Access: Public
-    Parameters: None
-*/
-router.post('/login', loginUser)
+// Public registration can only create employee accounts.
+router.post("/register", registerUser);
+router.post("/login", loginUser);
 
+// Use once to create the first admin, then remove ADMIN_BOOTSTRAP_TOKEN.
+router.post("/bootstrap-admin", bootstrapAdmin);
 
+// Admins can provision security and employee accounts.
+router.post("/staff", requireAuth, requireRole("admin"), registerStaff);
 
-module.exports = router
-
+module.exports = router;

@@ -18,17 +18,22 @@ const Visitors = () => {
 
   const [error, setError] = useState("");
 
-  const fetchVisitors = async () => {
-    try {
-      const res = await API.get("/api/visitors");
-      setVisitors(res.data.data);
-    } catch (err) {
-      setError(err.response?.data?.error || "Failed to fetch visitors");
-    }
-  };
-
   useEffect(() => {
-    fetchVisitors();
+    let active = true;
+
+    API.get("/api/visitors")
+      .then((response) => {
+        if (active) setVisitors(response.data.data || []);
+      })
+      .catch((requestError) => {
+        if (active) {
+          setError(requestError.response?.data?.error || "Failed to fetch visitors");
+        }
+      });
+
+    return () => {
+      active = false;
+    };
   }, []);
 
   const handleChange = (e) => {

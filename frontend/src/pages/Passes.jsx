@@ -18,22 +18,29 @@ const Passes = () => {
 
   const [error, setError] = useState("");
 
-  const fetchData = async () => {
-    try {
-      const visitorRes = await API.get("/api/visitors");
-      const appointmentRes = await API.get("/api/appointments");
-      const passRes = await API.get("/api/passes");
-
-      setVisitors(visitorRes.data.data);
-      setAppointments(appointmentRes.data.data);
-      setPasses(passRes.data.data);
-    } catch (err) {
-      setError(err.response?.data?.error || "Failed to fetch data");
-    }
-  };
-
   useEffect(() => {
-    fetchData();
+    let active = true;
+
+    Promise.all([
+      API.get("/api/visitors"),
+      API.get("/api/appointments"),
+      API.get("/api/passes"),
+    ])
+      .then(([visitorResponse, appointmentResponse, passResponse]) => {
+        if (!active) return;
+        setVisitors(visitorResponse.data.data || []);
+        setAppointments(appointmentResponse.data.data || []);
+        setPasses(passResponse.data.data || []);
+      })
+      .catch((requestError) => {
+        if (active) {
+          setError(requestError.response?.data?.error || "Failed to fetch pass data");
+        }
+      });
+
+    return () => {
+      active = false;
+    };
   }, []);
 
   const handleChange = (e) => {
@@ -99,8 +106,8 @@ const Passes = () => {
           </select>
 
           <select name="appointment" value={form.appointment} onChange={handleChange} className="border p-3 rounded">
-            <option value="">Select Appointment</option>
-            {appointments.map((appointment) => (
+            <option value="">Select Approved Appointment</option>
+            {appointments.filter((appointment) => appointment.status === "approved").map((appointment) => (
               <option key={appointment._id} value={appointment._id}>
                 {appointment.visitor?.name} - {appointment.purpose}
               </option>

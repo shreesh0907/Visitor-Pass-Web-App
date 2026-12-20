@@ -101,12 +101,20 @@ git clone <repository-url>
 cd visitor-pass-management-system
 ```
 
-Create a .env file inside the backend directory:
+Copy `backend/.env.example` to `backend/.env` and configure the values:
 ```env
 PORT=5000
-MONGO_URI=your_mongodb_connection_string
-JWT_SECRET=your_secret_key
+MONGO_URI=mongodb://127.0.0.1:27017/visitor_pass
+SECRET=replace_with_a_long_random_jwt_secret
+ADMIN_BOOTSTRAP_TOKEN=replace_with_a_one_time_random_bootstrap_token
+CORS_ORIGINS=http://localhost:5173
 ```
+
+The API uses `SECRET` to sign and verify JWTs. Do not commit the real `.env` file.
+
+### Initial administrator setup
+
+Public registration always creates an Employee account. To create the first administrator, start the backend with a temporary `ADMIN_BOOTSTRAP_TOKEN` and send it in the `x-admin-bootstrap-token` header to `POST /api/auth/bootstrap-admin` with `name`, `email`, and a strong `password`. The endpoint refuses to create another administrator once one exists. Remove `ADMIN_BOOTSTRAP_TOKEN` from the server environment immediately after successful bootstrap. Existing administrators can create Security and Employee accounts through the protected `POST /api/auth/staff` endpoint.
 
 ### Backend Setup
 ```bash
